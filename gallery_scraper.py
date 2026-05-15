@@ -196,10 +196,23 @@ def scrape_with_playwright() -> tuple[set, set]:
         page.on("response", on_response)
         page.goto(BASE_URL, wait_until="networkidle", timeout=60000)
 
-        # Scroll to trigger lazy loading
+        # Click the Gallery nav link and wait for images to load
+        gallery_nav = page.get_by_role("link", name=re.compile(r"navigate to gallery section", re.I))
+        if gallery_nav.count() == 0:
+            # Broader fallback: any element with the aria-label
+            gallery_nav = page.locator('[aria-label="Navigate to Gallery section"]')
+        if gallery_nav.count() > 0:
+            print('Clicking "Navigate to Gallery section"...')
+            gallery_nav.first.click()
+            print("Waiting 5 seconds for gallery images to load...")
+            time.sleep(5)
+        else:
+            print('Warning: could not find "Navigate to Gallery section" element — scraping full page.')
+
+        # Scroll to trigger any remaining lazy loading
         for _ in range(5):
             page.evaluate("window.scrollBy(0, window.innerHeight)")
-            time.sleep(0.8)
+            time.sleep(0.5)
 
         # Also parse the rendered DOM
         html = page.content()
